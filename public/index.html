@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comfort Call - Updated Version</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            text-align: center;
+        }
+        .container {
+            margin-top: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+            margin-bottom: 10px;
+        }
+        textarea {
+            height: 100px;
+            resize: vertical;
+        }
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        .status {
+            margin-top: 20px;
+            padding: 10px;
+            display: none;
+            border-radius: 4px;
+        }
+        .success {
+            background-color: #dff0d8;
+            color: #3c763d;
+        }
+        .error {
+            background-color: #f2dede;
+            color: #a94442;
+        }
+        .help-text {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+            text-align: left;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .version-info {
+            background-color: #e8f5e9;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #2e7d32;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Comfort Call</h1>
+        <div class="version-info">
+            Version: 2.0 (Latest Update: Sept 16, 2025)
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('mom-call')">Mom Call</button>
+            <button class="tab" onclick="showTab('scheduled-call')">Scheduled Call</button>
+        </div>
+
+        <div id="mom-call" class="tab-content active">
+            <div class="scenario-description">
+                <h3>Mom Call</h3>
+                <p>Imagine you are at a friend's place and need an excuse to leave. You are wishing a mom call, acting concerned and slightly angry, helping you get out of the situation!</p>
+            </div>
+            <div class="form-group">
+                <label for="phoneNumber-mom">Your Phone Number:</label>
+                <input type="tel" id="phoneNumber-mom" placeholder="Enter your phone number" />
+                <div class="help-text">Include country code with + (e.g., +916361832246)</div>
+            </div>
+            <button id="callButton-mom">Get Mom Call</button>
+        </div>
+
+        <div id="scheduled-call" class="tab-content">
+            <div class="scenario-description">
+                <h3>Scheduled Reminder Call</h3>
+                <p>Need a reminder call at a specific time? We will call you at your scheduled time!</p>
+            </div>
+            <div class="form-group">
+                <label for="message-scheduled">Message for the Call:</label>
+                <textarea id="message-scheduled" placeholder="Enter the message you want to hear during the call..."></textarea>
+            </div>
+            <div class="form-group">
+                <label for="phoneNumber-scheduled">Your Phone Number:</label>
+                <input type="tel" id="phoneNumber-scheduled" placeholder="Enter your phone number" />
+                <div class="help-text">Include country code with + (e.g., +431234567890)</div>
+            </div>
+            <div class="form-group">
+                <label for="scheduleTime">Call Time:</label>
+                <input type="datetime-local" id="scheduleTime" />
+                <div class="help-text">Select when you want to receive the call</div>
+            </div>
+            <button id="callButton-scheduled">Schedule Call</button>
+        </div>
+
+        <div id="status" class="status"></div>
+    </div>
+
+    <script>
+        // Tab switching
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.getElementById(tabId).classList.add('active');
+            document.querySelector(`button[onclick="showTab('${tabId}')"]`).classList.add('active');
+        }
+
+        // Set minimum datetime to now for scheduler
+        const now = new Date();
+        now.setMinutes(now.getMinutes() + 1); // Set minimum time to 1 minute from now
+        const localDateTime = now.toISOString().slice(0, 16);
+        document.getElementById('scheduleTime').min = localDateTime;
+
+        // Mom Call Handler
+        document.getElementById('callButton-mom').addEventListener('click', async () => {
+            const phoneNumber = document.getElementById('phoneNumber-mom').value.trim();
+            await makeCall(phoneNumber, true);
+        });
+
+        // Scheduled Call Handler
+        document.getElementById('callButton-scheduled').addEventListener('click', async () => {
+            const phoneNumber = document.getElementById('phoneNumber-scheduled').value.trim();
+            const message = document.getElementById('message-scheduled').value.trim();
+            const scheduleTime = document.getElementById('scheduleTime').value;
+            await scheduleCall(phoneNumber, message, scheduleTime);
+        });
+
+        async function makeCall(phoneNumber, isMomCall) {
+            if (!phoneNumber) {
+                showStatus('Please enter a phone number', false);
+                return;
+            }
+
+            if (!phoneNumber.startsWith('+')) {
+                showStatus('Phone number must start with + and country code (e.g., +916361832246)', false);
+                return;
+            }
+
+            const button = isMomCall ? 'callButton-mom' : 'callButton-scheduled';
+            document.getElementById(button).disabled = true;
+            document.getElementById(button).textContent = 'Calling...';
+
+            try {
+                const response = await fetch('/api/agent-call', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ phoneNumber })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    showStatus('You will receive a call shortly!', true);
+                    if (isMomCall) {
+                        document.getElementById('phoneNumber-mom').value = '';
+                    }
+                } else {
+                    showStatus(data.error || 'Sorry, something went wrong. Please try again.', false);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showStatus('Sorry, something went wrong. Please try again.', false);
+            } finally {
+                document.getElementById(button).disabled = false;
+                document.getElementById(button).textContent = isMomCall ? 'Get Mom Call' : 'Schedule Call';
+            }
+        }
+
+        async function scheduleCall(phoneNumber, message, scheduleTime) {
+            if (!phoneNumber || !scheduleTime) {
+                showStatus('Please fill in all required fields', false);
+                return;
+            }
+
+            if (!phoneNumber.startsWith('+')) {
+                showStatus('Phone number must start with + and country code (e.g., +916361832246)', false);
+                return;
+            }
+
+            const scheduledTime = new Date(scheduleTime);
+            const now = new Date();
+            now.setSeconds(0, 0); // Reset seconds and milliseconds for fair comparison
+            scheduledTime.setSeconds(0, 0);
+            
+            if (scheduledTime <= now) {
+                showStatus('Please select a time at least 1 minute in the future', false);
+                return;
+            }
+
+            document.getElementById('callButton-scheduled').disabled = true;
+            document.getElementById('callButton-scheduled').textContent = 'Scheduling...';
+
+            try {
+                const response = await fetch('/api/schedule-call', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        phoneNumber,
+                        message,
+                        scheduleTime
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    showStatus(`Call scheduled successfully for ${data.scheduledTime}!`, true);
+                    document.getElementById('phoneNumber-scheduled').value = '';
+                    document.getElementById('message-scheduled').value = '';
+                    document.getElementById('scheduleTime').value = '';
+                } else {
+                    showStatus(data.error || 'Failed to schedule call. Please try again.', false);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showStatus('Error scheduling call. Please try again.', false);
+            } finally {
+                document.getElementById('callButton-scheduled').disabled = false;
+                document.getElementById('callButton-scheduled').textContent = 'Schedule Call';
+            }
+        }
+
+        function showStatus(message, isSuccess) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.style.display = 'block';
+            statusDiv.className = 'status ' + (isSuccess ? 'success' : 'error');
+        }
+    </script>
+</body>
+</html>

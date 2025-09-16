@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schedule Comfort Call</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .container {
+            margin-top: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        textarea {
+            height: 120px;
+            resize: vertical;
+        }
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        .status {
+            margin-top: 20px;
+            padding: 10px;
+            display: none;
+            border-radius: 4px;
+        }
+        .success {
+            background-color: #dff0d8;
+            color: #3c763d;
+        }
+        .error {
+            background-color: #f2dede;
+            color: #a94442;
+        }
+        .info {
+            background-color: #d9edf7;
+            color: #31708f;
+        }
+        nav {
+            margin-bottom: 30px;
+        }
+        nav a {
+            color: #4CAF50;
+            text-decoration: none;
+            margin-right: 20px;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+        .help-text {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="index.html">Instant Call</a>
+        <a href="schedule.html">Schedule Call</a>
+    </nav>
+    <div class="container">
+        <h1>Schedule a Call</h1>
+        <div class="form-group">
+            <label for="message">Message to be read:</label>
+            <textarea id="message" placeholder="Enter the message you want to be read during the call..."></textarea>
+            <div class="help-text">The message will be read using a natural-sounding voice.</div>
+        </div>
+        <div class="form-group">
+            <label for="phoneNumber">Phone Number:</label>
+            <input type="tel" id="phoneNumber" placeholder="Enter phone number with country code (e.g., +1234567890)" />
+            <div class="help-text">Must include country code with + symbol (e.g., +916361832246)</div>
+        </div>
+        <button id="scheduleButton">Make Call</button>
+        <div id="status" class="status"></div>
+    </div>
+
+    <script>
+        const scheduleButton = document.getElementById('scheduleButton');
+        const messageInput = document.getElementById('message');
+        const phoneNumberInput = document.getElementById('phoneNumber');
+        const statusDiv = document.getElementById('status');
+
+        scheduleButton.addEventListener('click', async () => {
+            const message = messageInput.value.trim();
+            const phoneNumber = phoneNumberInput.value.trim();
+
+            // Validate inputs
+            if (!message) {
+                showStatus('Please enter a message', 'error');
+                return;
+            }
+            if (!phoneNumber) {
+                showStatus('Please enter a phone number', 'error');
+                return;
+            }
+            if (!phoneNumber.startsWith('+')) {
+                showStatus('Phone number must start with + and country code (e.g., +916361832246)', 'error');
+                return;
+            }
+
+            scheduleButton.disabled = true;
+            scheduleButton.textContent = 'Making Call...';
+            showStatus('Initiating call...', 'info');
+
+            try {
+                const response = await fetch('/api/schedule-call', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message,
+                        phoneNumber
+                    }),
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    showStatus('Call initiated! You should receive a call shortly.', 'success');
+                    // Clear form
+                    messageInput.value = '';
+                    phoneNumberInput.value = '';
+                } else {
+                    showStatus(data.error || 'Failed to make call. Please try again.', 'error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showStatus('Error making call. Please check console for details.', 'error');
+            } finally {
+                scheduleButton.disabled = false;
+                scheduleButton.textContent = 'Make Call';
+            }
+        });
+
+        function showStatus(message, type) {
+            statusDiv.textContent = message;
+            statusDiv.style.display = 'block';
+            statusDiv.className = 'status ' + type;
+        }
+    </script>
+</body>
+</html>
