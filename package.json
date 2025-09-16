@@ -1,14 +1,14 @@
 {
-  "name": "twilio-call-app",
-  "version": "2.0.0",
-  "description": "A simple app to make phone calls using Twilio",
+  "name": "comfort-call-v2",
+  "version": "2.1.0",
+  "description": "Updated version of Comfort Call with scheduling",
   "type": "module",
   "main": "api/index.js",
   "scripts": {
     "start": "node api/index.js",
     "dev": "nodemon api/index.js",
-    "build": "echo 'Building version 2.0.0...' && npm install",
-    "vercel-build": "echo 'Vercel build version 2.0.0...'"
+    "build": "echo 'Building version 2.1.0 (Sept 16, 2025)' && npm install",
+    "vercel-build": "echo 'Vercel build version 2.1.0'"
   },
   "dependencies": {
     "axios": "^1.11.0",
